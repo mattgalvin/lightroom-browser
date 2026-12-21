@@ -142,7 +142,6 @@ class LightroomClient:
                     method,
                     url,
                     headers=headers,
-                    verify=False,
                     timeout=self.REQUEST_TIMEOUT,
                     allow_redirects=False,
                     **kwargs,

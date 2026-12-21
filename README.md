@@ -157,6 +157,7 @@ python -m pytest tests -q -rf                     # short output, list failures 
 | `tests/test_helpers.py` | ID and URL validation, the token expiry parsing (seconds vs. milliseconds), the server-side token store, log sanitizing, bind-address safety check |
 | `tests/test_client.py` | The Lightroom API client: redirect handling, 401/429 handling, URL encoding, the catalog and cover caches, the cap on concurrent Adobe calls |
 | `tests/test_auth_flow.py` | The Flask app: OAuth state checks, server-side sessions, token refresh (including parallel requests and transient failures), error pages, cache headers, HTML escaping |
+| `tests/test_tls.py` | Certificate verification is on for every call to Adobe, and a custom CA bundle is honoured |
 
 ### Troubleshooting
 
@@ -219,6 +220,13 @@ lightroom_gallery/
 - Verify your Client ID and Client Secret are correct
 - Ensure the redirect URI matches exactly (must use `https://` for HTTPS)
 - Check that Lightroom API is enabled in your Adobe Developer Console project
+
+### Certificate Errors (`CERTIFICATE_VERIFY_FAILED`)
+
+The app always verifies Adobe's certificates. On a network whose proxy re-signs HTTPS traffic
+(common on work networks), set `REQUESTS_CA_BUNDLE` in `.env` to a PEM file that contains your
+organization's CA. The file replaces the default CA list, so if some traffic is not re-signed,
+include the public CAs too.
 
 ### Virtual Environment Issues
 
