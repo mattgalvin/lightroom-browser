@@ -51,3 +51,7 @@ instance/
 .DS_Store
 Thumbs.db
 
+
+# Claude Code: personal, machine-specific notes and settings (see CLAUDE.md)
+CLAUDE.local.md
+.claude/settings.local.json

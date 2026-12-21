@@ -1,0 +1,27 @@
+# CLAUDE.local.md
+
+Copy this file to `CLAUDE.local.md` (git-ignored) and fill in your own values.
+Claude Code loads `CLAUDE.local.md` alongside `CLAUDE.md`. Keep secrets in `.env`, not here.
+
+## This machine
+
+- Checkout path: `/path/to/lightroom-browser`
+- Virtualenv: `/path/to/lightroom-browser/venv`
+- Python: `python3` (version x.y)
+- Host / device name:
+
+## Adobe Developer Console
+
+- Project name:
+- Client ID: (the ID only; the client secret stays in `.env`)
+- Registered redirect URI: `https://localhost:8443/callback`
+
+## Running locally
+
+- URL I open: `https://localhost:8443`
+- `HOST` / `PORT` I use:
+- SSL cert/key paths (`SSL_CERT_FILE`, `SSL_KEY_FILE`):
+
+## Personal notes
+
+-
