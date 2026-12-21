@@ -47,7 +47,8 @@ Always use `python -m pytest`, so the active venv's pytest runs. Importing `app`
 All configuration comes from environment variables, loaded from `.env` by `python-dotenv`.
 `.env.example` lists them: `ADOBE_CLIENT_ID`, `ADOBE_CLIENT_SECRET`, `ADOBE_REDIRECT_URI`,
 `FLASK_SECRET_KEY`, `FLASK_DEBUG`, `PORT`, `HOST`, `ALBUMS_PER_PAGE`, `PHOTOS_PER_PAGE`, plus
-`LOG_LEVEL`, `SSL_CERT_FILE` and `SSL_KEY_FILE`. When adding a new setting, read it with
+`LOG_LEVEL`, `SSL_CERT_FILE`, `SSL_KEY_FILE` and the optional `REQUESTS_CA_BUNDLE` (read by
+`requests` itself, not by the app). When adding a new setting, read it with
 `os.getenv` with a safe default and add it to `.env.example` with a placeholder value.
 
 ## Conventions and invariants
@@ -58,6 +59,8 @@ All configuration comes from environment variables, loaded from `.env` by `pytho
   thumbnails triggers one refresh. Keep that when changing the refresh path.
 - **Validate IDs and URLs** from requests with `_check_id` / `_validate_api_url` before they go
   into an Adobe API URL. Redirects are followed by hand, and only to `lr.adobe.io`.
+- **Always verify Adobe's TLS certificates.** Never pass `verify=False`. A network with its own
+  CA is handled by pointing `REQUESTS_CA_BUNDLE` at a PEM bundle.
 - **Logging:** pass user-controlled values through `log_safe`, and never log codes, tokens or
   client secrets.
 - **Debug mode is loopback-only:** `resolve_bind_host` refuses `FLASK_DEBUG=true` on a
