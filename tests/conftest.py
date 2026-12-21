@@ -1,8 +1,8 @@
 """Shared test setup. The tests never contact Adobe and never use real credentials."""
 
 import os
-import sys
 import pathlib
+import sys
 
 import pytest
 
@@ -45,6 +45,7 @@ def no_real_network(monkeypatch):
 @pytest.fixture
 def app_module():
     import app
+
     return app
 
 
@@ -55,6 +56,7 @@ def make_browser(app_module):
     Extra keyword arguments override the stored token response, e.g. expires_in=5 to get a
     token that is about to expire. Pass sid=... to share an existing login.
     """
+
     def make(logged_in=False, sid=None, **token_overrides):
         if logged_in and sid is None:
             token_data = {'access_token': 'A1', 'refresh_token': 'R1', 'expires_in': 3600}
@@ -65,6 +67,7 @@ def make_browser(app_module):
             with browser.session() as s:
                 s['sid'] = sid
         return browser
+
     return make
 
 
@@ -73,4 +76,7 @@ def lr_client():
     """A fresh LightroomClient (own caches), not the app's shared one."""
     from lightroom_client import LightroomClient
     from oauth_handler import OAuthHandler
-    return LightroomClient(OAuthHandler('test-client-id', 'test-client-secret', 'https://localhost/callback'))
+
+    return LightroomClient(
+        OAuthHandler('test-client-id', 'test-client-secret', 'https://localhost/callback')
+    )

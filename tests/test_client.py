@@ -24,9 +24,11 @@ class FakeResponse:
 @pytest.fixture
 def sent(monkeypatch):
     """Capture every outgoing request; set `sent.responses` to script the replies."""
+
     class Sent:
         calls = []
         responses = []
+
     s = Sent()
     s.calls = []
 
@@ -46,6 +48,7 @@ def client(lr_client):
 
 
 # --- redirects ---------------------------------------------------------------
+
 
 def test_requests_never_follow_redirects_on_their_own(client, sent):
     sent.responses = [FakeResponse(200, body='{"resources": []}')]
@@ -67,16 +70,19 @@ def test_same_host_redirect_is_followed_with_credentials(client, sent):
     assert all(c['headers']['Authorization'] == 'Bearer T' for c in sent.calls)
 
 
-@pytest.mark.parametrize('location', [
-    'https://cdn.example.com/file.jpg',        # other host
-    'http://lr.adobe.io/v2/x',                 # https -> http downgrade
-    'https://lr.adobe.io.evil.com/v2/x',
-])
+@pytest.mark.parametrize(
+    'location',
+    [
+        'https://cdn.example.com/file.jpg',  # other host
+        'http://lr.adobe.io/v2/x',  # https -> http downgrade
+        'https://lr.adobe.io.evil.com/v2/x',
+    ],
+)
 def test_redirect_off_the_api_host_is_refused_and_not_sent(client, sent, location):
     sent.responses = [FakeResponse(302, {'Location': location}), FakeResponse(200)]
     with pytest.raises(lc.UnexpectedRedirectError):
         client.get_album('T', 'abc')
-    assert len(sent.calls) == 1          # credentials were only ever sent to lr.adobe.io
+    assert len(sent.calls) == 1  # credentials were only ever sent to lr.adobe.io
 
 
 def test_renditions_get_the_same_redirect_protection(client, sent):
@@ -99,6 +105,7 @@ def test_redirect_without_location_and_redirect_loops_fail(client, sent):
 
 
 # --- error mapping -----------------------------------------------------------
+
 
 def test_401_means_token_expired(client, sent):
     sent.responses = [FakeResponse(401)]
@@ -135,6 +142,7 @@ def test_untrusted_ids_and_page_urls_never_reach_the_network(client, sent):
 
 # --- URL encoding -------------------------------------------------------------
 
+
 def test_name_after_is_url_encoded(client, sent):
     sent.responses = [FakeResponse(200, body='{"resources": [], "links": {}}')]
     client.get_albums_page('T', limit=5, name_after='Tom & Jerry #1')
@@ -144,14 +152,17 @@ def test_name_after_is_url_encoded(client, sent):
 
 
 def test_next_name_after_is_decoded_from_the_next_link(client, sent):
-    body = ('{"resources": [], "base": "https://lr.adobe.io/v2/", '
-            '"links": {"next": {"href": "catalogs/cat/albums?limit=5&name_after=Tom+%26+Jerry"}}}')
+    body = (
+        '{"resources": [], "base": "https://lr.adobe.io/v2/", '
+        '"links": {"next": {"href": "catalogs/cat/albums?limit=5&name_after=Tom+%26+Jerry"}}}'
+    )
     sent.responses = [FakeResponse(200, body=body)]
     _, next_name_after = client.get_albums_page('T', limit=5)
     assert next_name_after == 'Tom & Jerry'
 
 
 # --- catalog cache --------------------------------------------------------------
+
 
 @pytest.fixture
 def catalog_calls(lr_client, monkeypatch):
@@ -167,7 +178,7 @@ def catalog_calls(lr_client, monkeypatch):
 
 def test_catalog_is_cached_per_token(lr_client, catalog_calls):
     assert lr_client.get_catalog('U1')['id'] == 'cat-U1'
-    assert lr_client.get_catalog('U2')['id'] == 'cat-U2'     # another user is not served U1's catalog
+    assert lr_client.get_catalog('U2')['id'] == 'cat-U2'  # another user is not served U1's catalog
     lr_client.get_catalog('U1')
     lr_client.get_catalog('U2')
     assert catalog_calls == ['U1', 'U2']
@@ -177,8 +188,8 @@ def test_catalog_survives_a_token_refresh(lr_client, catalog_calls):
     lr_client.get_catalog('OLD')
     lr_client.carry_over_catalog('OLD', 'NEW')
     assert lr_client.get_catalog('NEW')['id'] == 'cat-OLD'
-    assert catalog_calls == ['OLD']                          # no refetch after the refresh
-    lr_client.carry_over_catalog('never-seen', 'other')      # harmless no-op
+    assert catalog_calls == ['OLD']  # no refetch after the refresh
+    lr_client.carry_over_catalog('never-seen', 'other')  # harmless no-op
 
 
 def test_forget_catalog(lr_client, catalog_calls):
@@ -196,6 +207,7 @@ def test_catalog_cache_is_bounded(lr_client, catalog_calls):
 
 
 # --- first-asset (cover) cache ---------------------------------------------------
+
 
 @pytest.fixture
 def asset_calls(lr_client, monkeypatch):
@@ -248,9 +260,13 @@ def test_first_asset_cache_is_bounded(lr_client, asset_calls):
 
 # --- concurrency cap ------------------------------------------------------------
 
+
 def test_calls_to_adobe_are_capped(monkeypatch):
     from oauth_handler import OAuthHandler
-    capped = lc.LightroomClient(OAuthHandler('id', 'secret', 'https://localhost/cb'), max_concurrent_requests=4)
+
+    capped = lc.LightroomClient(
+        OAuthHandler('id', 'secret', 'https://localhost/cb'), max_concurrent_requests=4
+    )
     capped.get_catalog = lambda token: {'id': 'cat'}
     state = {'live': 0, 'peak': 0}
     lock = threading.Lock()

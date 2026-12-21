@@ -3,16 +3,17 @@ Lightroom Photo Gallery Application
 Main Flask application for displaying photos from Adobe Lightroom albums
 """
 
+import logging
 import os
 import secrets
-import logging
 from functools import wraps
 
 import requests
-from flask import Flask, render_template, redirect, url_for, session, request, Response, g
-from werkzeug.exceptions import HTTPException
 from dotenv import load_dotenv
-from lightroom_client import LightroomClient, TokenExpiredError, InvalidInputError, RateLimitedError
+from flask import Flask, Response, g, redirect, render_template, request, session, url_for
+from werkzeug.exceptions import HTTPException
+
+from lightroom_client import InvalidInputError, LightroomClient, RateLimitedError, TokenExpiredError
 from oauth_handler import OAuthHandler
 from token_store import TokenStore
 
@@ -25,8 +26,8 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
         logging.StreamHandler(),  # Output to console
-        logging.FileHandler('lightroom_gallery.log')  # Output to file
-    ]
+        logging.FileHandler('lightroom_gallery.log'),  # Output to file
+    ],
 )
 
 # Set log level from environment variable if provided
@@ -66,14 +67,14 @@ app.secret_key = secret_key
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',  # Lax still allows the top-level redirect back from Adobe
-    SESSION_COOKIE_SECURE=True,     # the app is served over HTTPS
+    SESSION_COOKIE_SECURE=True,  # the app is served over HTTPS
 )
 
 # Initialize OAuth handler
 oauth_handler = OAuthHandler(
     client_id=os.getenv('ADOBE_CLIENT_ID'),
     client_secret=os.getenv('ADOBE_CLIENT_SECRET'),
-    redirect_uri=os.getenv('ADOBE_REDIRECT_URI', 'https://localhost:8443/callback')
+    redirect_uri=os.getenv('ADOBE_REDIRECT_URI', 'https://localhost:8443/callback'),
 )
 
 # Initialize Lightroom client
@@ -92,6 +93,7 @@ class TransientAuthError(Exception):
 # ---------------------------------------------------------------------------
 # Token handling
 # ---------------------------------------------------------------------------
+
 
 def is_logged_in():
     """True if the browser's session id maps to stored tokens."""
@@ -147,7 +149,9 @@ def get_valid_access_token():
         except requests.HTTPError as e:
             status = e.response.status_code if e.response is not None else None
             if status in (400, 401):
-                logger.warning("Refresh token rejected by Adobe (HTTP %s); logging the user out", status)
+                logger.warning(
+                    "Refresh token rejected by Adobe (HTTP %s); logging the user out", status
+                )
                 end_session()
                 return None
             raise TransientAuthError(f"Token refresh failed with HTTP {status}") from e
@@ -167,6 +171,7 @@ def _error_response(message, status):
 
 def require_auth(view):
     """Ensure a valid access token (refreshing if needed) and expose it as g.access_token."""
+
     @wraps(view)
     def wrapped(*args, **kwargs):
         token = get_valid_access_token()
@@ -176,12 +181,14 @@ def require_auth(view):
             return redirect(url_for('login'))
         g.access_token = token
         return view(*args, **kwargs)
+
     return wrapped
 
 
 # ---------------------------------------------------------------------------
 # Error handling
 # ---------------------------------------------------------------------------
+
 
 @app.errorhandler(TokenExpiredError)
 def handle_token_expired(e):
@@ -195,14 +202,18 @@ def handle_token_expired(e):
 @app.errorhandler(TransientAuthError)
 def handle_transient_auth_error(e):
     logger.warning("Transient authentication failure: %s (cause: %r)", e, e.__cause__)
-    body, status = _error_response("Adobe is temporarily unavailable. Please try again in a moment.", 503)
+    body, status = _error_response(
+        "Adobe is temporarily unavailable. Please try again in a moment.", 503
+    )
     return body, status, {'Retry-After': '5'}
 
 
 @app.errorhandler(RateLimitedError)
 def handle_rate_limited(e):
     retry_after = min(max(int(e.retry_after), 1), 30)
-    body, status = _error_response("Adobe is rate limiting requests. Please try again shortly.", 429)
+    body, status = _error_response(
+        "Adobe is rate limiting requests. Please try again shortly.", 429
+    )
     return body, status, {'Retry-After': str(retry_after)}
 
 
@@ -224,6 +235,7 @@ def handle_unexpected_error(e):
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def log_safe(value, limit=200):
     """Render untrusted input for a log line: truncated, and repr'd so newlines can't forge entries."""
     return repr((value or '')[:limit])
@@ -244,6 +256,7 @@ def simplify_photos(photos):
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
+
 
 @app.route('/')
 def index():
@@ -288,7 +301,8 @@ def callback():
     if error:
         logger.warning(
             "Adobe returned an OAuth error: %s (%s)",
-            log_safe(error), log_safe(request.args.get('error_description'))
+            log_safe(error),
+            log_safe(request.args.get('error_description')),
         )
         return "Authentication failed. Please try signing in again.", 400
 
@@ -346,16 +360,15 @@ def albums_api():
         album_id = album.get('id')
         if album_id:
             payload = album.get('payload', {})
-            albums_data.append({
-                'id': album_id,
-                'name': payload.get('name', 'Untitled Album'),
-                'asset_count': payload.get('assetCount'),
-            })
+            albums_data.append(
+                {
+                    'id': album_id,
+                    'name': payload.get('name', 'Untitled Album'),
+                    'asset_count': payload.get('assetCount'),
+                }
+            )
 
-    return {
-        'albums': albums_data,
-        'next_name_after': next_name_after
-    }
+    return {'albums': albums_data, 'next_name_after': next_name_after}
 
 
 @app.route('/api/album/<album_id>/cover')
@@ -407,10 +420,7 @@ def album_photos_api(album_id):
         g.access_token, album_id, limit=PHOTOS_PER_PAGE, page_url=page_url
     )
 
-    return {
-        'photos': simplify_photos(photos),
-        'next_url': next_url
-    }
+    return {'photos': simplify_photos(photos), 'next_url': next_url}
 
 
 @app.route('/thumbnail/<asset_id>')
@@ -477,7 +487,9 @@ if __name__ == '__main__':
         # Use adhoc SSL context for development (self-signed certificate)
         ssl_context = 'adhoc'
         print("Warning: Using adhoc SSL context (self-signed certificate).")
-        print("For production, provide SSL certificates via SSL_CERT_FILE and SSL_KEY_FILE environment variables.")
+        print(
+            "For production, provide SSL certificates via SSL_CERT_FILE and SSL_KEY_FILE environment variables."
+        )
         print(f"Expected files: {cert_file}, {key_file}")
 
     app.run(host=host, port=port, debug=debug, ssl_context=ssl_context)

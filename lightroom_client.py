@@ -3,14 +3,14 @@ Lightroom API Client
 Handles API calls to Adobe Lightroom API
 """
 
-import re
-import json
 import hashlib
-import time
+import json
 import logging
+import re
 import threading
+import time
 from collections import OrderedDict
-from urllib.parse import urljoin, urlparse, parse_qs, urlencode, urlunparse
+from urllib.parse import parse_qs, urlencode, urljoin, urlparse, urlunparse
 
 import requests
 
@@ -124,7 +124,7 @@ class LightroomClient:
             'Authorization': f'Bearer {access_token}',
             # Adobe requires x-api-key to be the client ID
             'x-api-key': self.oauth_handler.client_id,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
         }
 
     def _send(self, method, url, headers, **kwargs):
@@ -139,8 +139,13 @@ class LightroomClient:
         for _ in range(self.MAX_REDIRECTS + 1):
             with self._api_slots:
                 response = requests.request(
-                    method, url, headers=headers, verify=False, timeout=self.REQUEST_TIMEOUT,
-                    allow_redirects=False, **kwargs
+                    method,
+                    url,
+                    headers=headers,
+                    verify=False,
+                    timeout=self.REQUEST_TIMEOUT,
+                    allow_redirects=False,
+                    **kwargs,
                 )
 
             if response.status_code not in self._REDIRECT_STATUSES:
@@ -152,9 +157,11 @@ class LightroomClient:
             target = urljoin(url, location)
             try:
                 self._validate_api_url(target)
-            except InvalidInputError:
+            except InvalidInputError as err:
                 logger.error(f"Refusing redirect from {url} to host {urlparse(target).netloc!r}")
-                raise UnexpectedRedirectError("Lightroom API redirected to an unexpected host")
+                raise UnexpectedRedirectError(
+                    "Lightroom API redirected to an unexpected host"
+                ) from err
             logger.info(f"Following redirect to {target}")
             url = target
 
