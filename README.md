@@ -11,7 +11,7 @@ A Python Flask web application that displays photos from Adobe Lightroom albums 
 
 ## Prerequisites
 
-- Python 3.8 or higher
+- Python 3.10 or higher
 - Adobe Developer Account
 - Lightroom account with photos
 
@@ -92,7 +92,7 @@ when `FLASK_DEBUG=True`, because the Werkzeug debugger must never be reachable f
 
 ## Running the Tests
 
-The test suite uses [pytest](https://docs.pytest.org/) and needs Python 3.8 or higher. It uses
+The test suite uses [pytest](https://docs.pytest.org/) and needs Python 3.10 or higher. It uses
 mocks only: it never contacts Adobe, never needs an Adobe account, and doesn't read your `.env`
 (the tests set their own dummy credentials). A test that tries to reach the network fails on purpose.
 
