@@ -4,8 +4,9 @@ Handles authentication flow using OAuth 2.0 authorization code grant
 """
 
 import logging
-import requests
 from urllib.parse import urlencode
+
+import requests
 from requests.auth import HTTPBasicAuth
 
 # Set up logger
@@ -69,7 +70,7 @@ class OAuthHandler:
             'redirect_uri': self.redirect_uri,
             'response_type': 'code',
             'scope': self.SCOPE,
-            'state': state
+            'state': state,
         }
 
         return f"{self.AUTHORIZATION_URL}?{urlencode(params)}"
@@ -97,7 +98,7 @@ class OAuthHandler:
         data = {
             'grant_type': 'authorization_code',
             'code': authorization_code,
-            'redirect_uri': self.redirect_uri
+            'redirect_uri': self.redirect_uri,
         }
 
         headers = self._token_headers()
@@ -121,7 +122,9 @@ class OAuthHandler:
             error_detail = "Unknown error"
             try:
                 error_json = response.json()
-                error_detail = error_json.get('error_description', error_json.get('error', str(response.text)))
+                error_detail = error_json.get(
+                    'error_description', error_json.get('error', str(response.text))
+                )
             except ValueError:
                 error_detail = response.text or f"HTTP {response.status_code}"
 
@@ -143,10 +146,7 @@ class OAuthHandler:
         Returns:
             dict: New token response
         """
-        data = {
-            'grant_type': 'refresh_token',
-            'refresh_token': refresh_token
-        }
+        data = {'grant_type': 'refresh_token', 'refresh_token': refresh_token}
 
         headers = self._token_headers()
 
@@ -159,7 +159,9 @@ class OAuthHandler:
             self.TOKEN_URL, data=data, headers=headers, auth=auth, timeout=REQUEST_TIMEOUT
         )
 
-        logger.info(f"OAuth Token Refresh Response: {response.status_code} from POST {self.TOKEN_URL}")
+        logger.info(
+            f"OAuth Token Refresh Response: {response.status_code} from POST {self.TOKEN_URL}"
+        )
 
         try:
             response.raise_for_status()

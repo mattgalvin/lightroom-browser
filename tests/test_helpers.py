@@ -2,23 +2,36 @@
 
 import pytest
 
-import token_store
 import lightroom_client as lc
-from token_store import TokenStore, SessionEntry, expires_at_from
-
+import token_store
+from token_store import SessionEntry, TokenStore, expires_at_from
 
 # --- _check_id -------------------------------------------------------------
+
 
 @pytest.mark.parametrize('value', ['abc', 'A1_b-2', '0' * 32])
 def test_check_id_accepts_plain_ids(value):
     assert lc._check_id(value) == value
 
 
-@pytest.mark.parametrize('value', [
-    '', 'abc\n', '\nabc', 'abc\r\n', 'a b', 'a/b', '..', '../x', 'a.b', 'abc?x=1',
-    '٣',  # a non-ASCII digit
-    None, 5,
-])
+@pytest.mark.parametrize(
+    'value',
+    [
+        '',
+        'abc\n',
+        '\nabc',
+        'abc\r\n',
+        'a b',
+        'a/b',
+        '..',
+        '../x',
+        'a.b',
+        'abc?x=1',
+        '٣',  # a non-ASCII digit
+        None,
+        5,
+    ],
+)
 def test_check_id_rejects_everything_else(value):
     # "abc\n" is the case a `$`-anchored regex lets through
     with pytest.raises(lc.InvalidInputError):
@@ -27,31 +40,39 @@ def test_check_id_rejects_everything_else(value):
 
 # --- _validate_api_url ------------------------------------------------------
 
-@pytest.mark.parametrize('url', [
-    'https://lr.adobe.io/v2/catalogs/c/albums',
-    'https://lr.adobe.io/v2/x?limit=1&offset=20',
-])
+
+@pytest.mark.parametrize(
+    'url',
+    [
+        'https://lr.adobe.io/v2/catalogs/c/albums',
+        'https://lr.adobe.io/v2/x?limit=1&offset=20',
+    ],
+)
 def test_validate_api_url_accepts_the_api_host(lr_client, url):
     assert lr_client._validate_api_url(url) == url
 
 
-@pytest.mark.parametrize('url', [
-    'http://lr.adobe.io/v2/x',                  # not https
-    'https://evil.example/x',                   # other host
-    'https://lr.adobe.io.evil.com/x',           # look-alike host
-    'https://lr.adobe.io@evil.com/x',           # userinfo trick
-    'https://evil.com/?https://lr.adobe.io/',
-    '//lr.adobe.io/v2/x',                       # scheme-less
-    '/v2/x',                                    # relative
-    'https://lr.adobe.io/v2/x\nINJECT',         # control characters
-    'https://lr.adobe.io/v2/x\r\nX-Evil: 1',
-])
+@pytest.mark.parametrize(
+    'url',
+    [
+        'http://lr.adobe.io/v2/x',  # not https
+        'https://evil.example/x',  # other host
+        'https://lr.adobe.io.evil.com/x',  # look-alike host
+        'https://lr.adobe.io@evil.com/x',  # userinfo trick
+        'https://evil.com/?https://lr.adobe.io/',
+        '//lr.adobe.io/v2/x',  # scheme-less
+        '/v2/x',  # relative
+        'https://lr.adobe.io/v2/x\nINJECT',  # control characters
+        'https://lr.adobe.io/v2/x\r\nX-Evil: 1',
+    ],
+)
 def test_validate_api_url_rejects_everything_else(lr_client, url):
     with pytest.raises(lc.InvalidInputError):
         lr_client._validate_api_url(url)
 
 
 # --- expiry handling (seconds vs milliseconds) -------------------------------
+
 
 def test_expires_in_seconds():
     assert expires_at_from({'expires_in': 3600}, now=1000) == 4600
@@ -68,6 +89,7 @@ def test_expires_in_accepts_strings_and_defaults_to_an_hour():
 
 
 # --- SessionEntry ------------------------------------------------------------
+
 
 def test_entry_update_keeps_old_refresh_token_when_none_is_returned():
     entry = SessionEntry({'access_token': 'A1', 'refresh_token': 'R1', 'expires_in': 10})
@@ -98,13 +120,14 @@ def test_needs_refresh_uses_the_margin():
 
 # --- TokenStore --------------------------------------------------------------
 
+
 def test_store_create_get_delete():
     store = TokenStore()
     sid = store.create({'access_token': 'A', 'refresh_token': 'R', 'expires_in': 3600})
     assert len(sid) >= 32 and store.get(sid).access_token == 'A'
     store.delete(sid)
     assert store.get(sid) is None
-    store.delete(sid)       # deleting twice is fine
+    store.delete(sid)  # deleting twice is fine
     store.delete(None)
     assert store.get(None) is None and store.get('nope') is None
 
@@ -120,7 +143,7 @@ def test_store_purges_idle_sessions(monkeypatch):
     monkeypatch.setattr(token_store.time, 'time', lambda: 1000.0)
     old = store.create({'access_token': 'A'})
     monkeypatch.setattr(token_store.time, 'time', lambda: 1011.0)
-    fresh = store.create({'access_token': 'B'})      # creating a session sweeps idle ones
+    fresh = store.create({'access_token': 'B'})  # creating a session sweeps idle ones
     assert store.get(old) is None
     assert store.get(fresh) is not None
 
