@@ -35,6 +35,7 @@ browse their Lightroom (cloud) albums and photos.
 python3 -m venv venv && source venv/bin/activate   # or ./setup.sh / setup.bat
 pip install -r requirements-dev.txt                # app + test deps
 python -m pytest tests                             # run the tests (no network, no Adobe account)
+ruff check . && ruff format --check .              # lint and formatting (ruff format . fixes)
 python app.py                                      # serves https://localhost:8443
 ```
 
@@ -73,3 +74,19 @@ All configuration comes from environment variables, loaded from `.env` by `pytho
   leaks into tests. Use the `make_browser`, `app_module` and `lr_client` fixtures.
 - Add or update tests with every behaviour change, and keep the README's test table current
   when adding a test file.
+
+## Git
+
+- Never commit or push to `main` directly. Work on a branch and open a pull request to `main`
+  (GitHub: `mattgalvin/lightroom-browser`).
+- CI (`.github/workflows/ci.yml`) must pass before merging. It checks lint, formatting and tests.
+  Run the same checks before pushing.
+- Matt merges pull requests. Ask before pushing, unless Matt asked for the pull request.
+- This repo is public. Commit with a GitHub no-reply email address.
+- End commit messages with the `Co-Authored-By` line your session gives you.
+
+More than one Claude chat may work in this folder, and they cannot see each other:
+
+- Before starting, run `git fetch` and `git status`, and read the recent commits.
+- Leave changes you did not make alone, and tell Matt about them.
+- Commit your finished work before handing back to Matt.
